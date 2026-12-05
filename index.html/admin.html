@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صفحة الأدمن | قبول ورفض</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f7f5;
+      color: #1e293b;
+      margin: 0;
+      padding: 24px;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    h1 {
+      color: #0b5d3b;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: #ffffff;
+      border-right: 5px solid #0b5d3b;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+    .info p {
+      margin: 4px 0;
+    }
+    .btns {
+      display: flex;
+      gap: 10px;
+    }
+    .approve {
+      background: #15803d;
+      color: #ffffff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .reject {
+      background: #b91c1c;
+      color: #ffffff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .empty {
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 10px;
+      text-align: center;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>لوحة الأدمن — طلبات الطلاب</h1>
+    <div id="requestsBox"><div class="empty">جاري التحميل...</div></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC9_88iHLv-oZ52417DeAm8FYwz0_jvQg0",
+      authDomain: "azhar-platform.firebaseapp.com",
+      databaseURL: "https://azhar-platform-default-rtdb.firebaseio.com",
+      projectId: "azhar-platform",
+      storageBucket: "azhar-platform.firebasestorage.app",
+      messagingSenderId: "1029197715164",
+      appId: "1:1029197715164:web:d6065ec3850168b9658619"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const box = document.getElementById("requestsBox");
+
+    onValue(ref(db, "requests"), (snapshot) => {
+      const data = snapshot.val();
+      box.innerHTML = "";
+
+      if (!data) {
+        box.innerHTML = `<div class="empty">مفيش طلبات دلوقتي.</div>`;
+        return;
+      }
+
+      Object.entries(data).reverse().forEach(([id, req]) => {
+        const statusText =
+          req.status === "approved" ? "مقبول ✅" :
+          req.status === "rejected" ? "مرفوض ❌" : "قيد الانتظار ⏳";
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="info">
+            <p><strong>الاسم:</strong> ${req.name}</p>
+            <p><strong>الرقم:</strong> ${req.phone}</p>
+            <p><strong>رقم التحويل:</strong> ${req.transfer}</p>
+            <p><strong>الحالة:</strong> ${statusText}</p>
+          </div>
+          <div class="btns">
+            <button class="approve" onclick="updateStatus('${id}', 'approved')">موافق</button>
+            <button class="reject" onclick="updateStatus('${id}', 'rejected')">رفض</button>
+          </div>
+        `;
+        box.appendChild(card);
+      });
+    });
+
+    window.updateStatus = async function (id, status) {
+      await update(ref(db, "requests/" + id), { status });
+    };
+  </script>
+</body>
+</html>
